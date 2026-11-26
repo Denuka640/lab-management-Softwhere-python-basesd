@@ -1,5 +1,3 @@
-/* Lab & Batch Timetable Management System - Frontend Client */
-
 function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -69,9 +67,6 @@ function statusBadge(status) {
     return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border capitalize ${cls}">${escapeHtml(status)}</span>`;
 }
 
-/* ============================================================
-   PASSWORD CHANGE MODAL (MANDATORY & VOLUNTARY)
-   ============================================================ */
 async function setupPasswordModal() {
     const modal = document.getElementById("password-modal");
     if (!modal) return null;
@@ -156,9 +151,6 @@ async function setupPasswordModal() {
     }
 }
 
-/* ============================================================
-   1. PUBLIC WEEKLY TIMETABLE PAGE
-   ============================================================ */
 async function initTimetablePage() {
     setupLogoutButton();
 
@@ -287,9 +279,6 @@ async function initTimetablePage() {
     await loadWeeklyTimetable();
 }
 
-/* ============================================================
-   2. LOGIN PAGE
-   ============================================================ */
 function initLoginPage() {
     const form = document.getElementById("login-form");
     const errBox = document.getElementById("login-error");
@@ -313,9 +302,6 @@ function initLoginPage() {
     });
 }
 
-/* ============================================================
-   3. USER DASHBOARD
-   ============================================================ */
 async function initUserDashboard() {
     setupLogoutButton();
     const me = await setupPasswordModal();
@@ -325,6 +311,7 @@ async function initUserDashboard() {
     const batchSelect = document.getElementById("req-batch");
     const reqDate = document.getElementById("req-date");
     const form = document.getElementById("user-request-form");
+    const submitBtn = document.getElementById("btn-submit-request");
     const tbody = document.getElementById("my-bookings-tbody");
     const btnRefresh = document.getElementById("btn-refresh-my-bookings");
 
@@ -336,10 +323,15 @@ async function initUserDashboard() {
         data.labs.forEach((l) => {
             labSelect.innerHTML += `<option value="${l.lab_id}">${escapeHtml(l.lab_code)} — ${escapeHtml(l.lab_name)}</option>`;
         });
-        batchSelect.innerHTML = '<option value="">Select Batch...</option>';
-        data.batches.forEach((b) => {
-            batchSelect.innerHTML += `<option value="${b.batch_id}">${escapeHtml(b.batch_code)} — ${escapeHtml(b.batch_name)}</option>`;
-        });
+
+        // Lock the batch dropdown to the batch rep's own assigned batch
+        if (me && me.batch_id) {
+            batchSelect.innerHTML = `<option value="${me.batch_id}" selected>${escapeHtml(me.batch_code)} — ${escapeHtml(me.batch_name)}</option>`;
+        } else {
+            batchSelect.innerHTML = '<option value="">No batch assigned (contact admin)</option>';
+            submitBtn.disabled = true;
+            submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+        }
     }
 
     async function loadMyBookings() {
@@ -391,12 +383,16 @@ async function initUserDashboard() {
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!me || !me.batch_id) {
+            showToast("No batch assigned to your account.", "error");
+            return;
+        }
         try {
             await apiFetch("/api/bookings/request", {
                 method: "POST",
                 body: JSON.stringify({
                     lab_id: Number(labSelect.value),
-                    batch_id: Number(batchSelect.value),
+                    batch_id: Number(me.batch_id),
                     booking_date: reqDate.value,
                     start_time: document.getElementById("req-start").value,
                     end_time: document.getElementById("req-end").value,
@@ -417,15 +413,11 @@ async function initUserDashboard() {
     await loadMyBookings();
 }
 
-/* ============================================================
-   4. ADMIN DASHBOARD
-   ============================================================ */
 async function initAdminDashboard() {
     setupLogoutButton();
     const me = await setupPasswordModal();
     if (me && me.must_change_password) return;
 
-    // Tabs
     const tabs = document.querySelectorAll(".admin-tab");
     const panels = document.querySelectorAll(".admin-panel");
     tabs.forEach((tab) => {
@@ -441,7 +433,6 @@ async function initAdminDashboard() {
         });
     });
 
-    // Remarks Modal
     const remarksModal = document.getElementById("remarks-modal");
     const remarksTitle = document.getElementById("remarks-modal-title");
     const remarksDesc = document.getElementById("remarks-modal-desc");
@@ -479,7 +470,6 @@ async function initAdminDashboard() {
         remarksModal.classList.remove("hidden");
     }
 
-    // --- Bookings & Approvals ---
     const bookingFilter = document.getElementById("admin-booking-filter");
     const bookingsTbody = document.getElementById("admin-bookings-tbody");
     const pendingBadge = document.getElementById("pending-badge");
@@ -569,16 +559,21 @@ async function initAdminDashboard() {
     bookingFilter.addEventListener("change", loadAdminBookings);
     document.getElementById("btn-refresh-admin-bookings").addEventListener("click", loadAdminBookings);
 
-    // --- Direct Preset Scheduler ---
     const presetLab = document.getElementById("preset-lab");
     const presetBatch = document.getElementById("preset-batch");
     const presetDate = document.getElementById("preset-date");
+    const userBatchSelect = document.getElementById("user-batch");
     presetDate.value = new Date().toISOString().split("T")[0];
 
-    async function refreshPresetDropdowns() {
+    async function refreshBatchAndLabDropdowns() {
         const data = await apiFetch("/api/timetable/filters");
         presetLab.innerHTML = data.labs.map((l) => `<option value="${l.lab_id}">${escapeHtml(l.lab_code)} — ${escapeHtml(l.lab_name)}</option>`).join("");
-        presetBatch.innerHTML = data.batches.map((b) => `<option value="${b.batch_id}">${escapeHtml(b.batch_code)} — ${escapeHtml(b.batch_name)}</option>`).join("");
+        const batchOpts = data.batches.map((b) => `<option value="${b.batch_id}">${escapeHtml(b.batch_code)} — ${escapeHtml(b.batch_name)}</option>`).join("");
+        presetBatch.innerHTML = batchOpts;
+
+        const prevSelected = userBatchSelect.value;
+        userBatchSelect.innerHTML = '<option value="">Select Batch...</option>' + batchOpts;
+        if (prevSelected) userBatchSelect.value = prevSelected;
     }
 
     document.getElementById("admin-preset-form").addEventListener("submit", async (e) => {
@@ -604,7 +599,6 @@ async function initAdminDashboard() {
         }
     });
 
-    // --- Lab Master ---
     const labForm = document.getElementById("lab-form");
     const labsTbody = document.getElementById("labs-tbody");
     function resetLabForm() {
@@ -655,7 +649,7 @@ async function initAdminDashboard() {
                     await apiFetch(`/api/masters/labs/${btn.getAttribute("data-del-lab")}`, { method: "DELETE" });
                     showToast("Lab deleted.", "info");
                     loadLabs();
-                    refreshPresetDropdowns();
+                    refreshBatchAndLabDropdowns();
                 } catch (err) {
                     showToast(err.message, "error");
                 }
@@ -681,13 +675,12 @@ async function initAdminDashboard() {
             showToast(id ? "Lab updated." : "Lab created.", "success");
             resetLabForm();
             loadLabs();
-            refreshPresetDropdowns();
+            refreshBatchAndLabDropdowns();
         } catch (err) {
             showToast(err.message, "error");
         }
     });
 
-    // --- Batch Master ---
     const batchForm = document.getElementById("batch-form");
     const batchesTbody = document.getElementById("batches-tbody");
     function resetBatchForm() {
@@ -735,7 +728,7 @@ async function initAdminDashboard() {
                     await apiFetch(`/api/masters/batches/${btn.getAttribute("data-del-batch")}`, { method: "DELETE" });
                     showToast("Batch deleted.", "info");
                     loadBatches();
-                    refreshPresetDropdowns();
+                    refreshBatchAndLabDropdowns();
                 } catch (err) {
                     showToast(err.message, "error");
                 }
@@ -760,23 +753,37 @@ async function initAdminDashboard() {
             showToast(id ? "Batch updated." : "Batch created.", "success");
             resetBatchForm();
             loadBatches();
-            refreshPresetDropdowns();
+            refreshBatchAndLabDropdowns();
         } catch (err) {
             showToast(err.message, "error");
         }
     });
 
-    // --- User Master ---
     const userForm = document.getElementById("user-form");
     const usersTbody = document.getElementById("users-tbody");
     const usernameInput = document.getElementById("user-username");
+    const userRoleSelect = document.getElementById("user-role");
+    const userBatchGroup = document.getElementById("user-batch-group");
     const userPwInput = document.getElementById("user-password");
     const userPwLabel = document.getElementById("user-password-label");
+
+    function syncUserBatchVisibility() {
+        const isStandardUser = userRoleSelect.value === "user";
+        userBatchSelect.required = isStandardUser;
+        userBatchGroup.classList.toggle("opacity-50", !isStandardUser);
+        userBatchSelect.disabled = !isStandardUser;
+        if (!isStandardUser) {
+            userBatchSelect.value = "";
+        }
+    }
+    userRoleSelect.addEventListener("change", syncUserBatchVisibility);
 
     function resetUserForm() {
         userForm.reset();
         document.getElementById("user-id").value = "";
         usernameInput.disabled = false;
+        userRoleSelect.value = "user";
+        syncUserBatchVisibility();
         userPwInput.required = true;
         userPwLabel.textContent = "Initial Password (min 6 chars)";
         userPwInput.placeholder = "Required for new user";
@@ -791,11 +798,13 @@ async function initAdminDashboard() {
         usersTbody.innerHTML = users
             .map((u) => {
                 const isSelf = me && u.user_id === me.user_id;
+                const batchLabel = u.batch_code ? escapeHtml(u.batch_code) : '<span class="text-slate-400">—</span>';
                 return `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 pr-3 font-semibold">${escapeHtml(u.username)} ${isSelf ? '<span class="text-[10px] text-indigo-600">(You)</span>' : ""}</td>
                     <td class="py-2.5 pr-3">${escapeHtml(u.full_name)}</td>
                     <td class="py-2.5 pr-3 capitalize">${escapeHtml(u.role)}</td>
+                    <td class="py-2.5 pr-3">${batchLabel}</td>
                     <td class="py-2.5 pr-3">
                         ${u.is_active ? '<span class="text-emerald-700 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 text-xs">Inactive</span>'}
                         ${u.must_change_password ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PW Reset</span>' : ""}
@@ -815,7 +824,9 @@ async function initAdminDashboard() {
                 usernameInput.value = u.username;
                 usernameInput.disabled = true;
                 document.getElementById("user-fullname").value = u.full_name;
-                document.getElementById("user-role").value = u.role;
+                userRoleSelect.value = u.role;
+                syncUserBatchVisibility();
+                userBatchSelect.value = u.batch_id ? String(u.batch_id) : "";
                 document.getElementById("user-active").checked = Boolean(u.is_active);
                 userPwInput.value = "";
                 userPwInput.required = false;
@@ -843,12 +854,15 @@ async function initAdminDashboard() {
         e.preventDefault();
         const id = document.getElementById("user-id").value;
         const pwVal = userPwInput.value;
+        const role = userRoleSelect.value;
+        const batchId = role === "user" && userBatchSelect.value ? Number(userBatchSelect.value) : null;
 
         try {
             if (id) {
                 const payload = {
                     full_name: document.getElementById("user-fullname").value.trim(),
-                    role: document.getElementById("user-role").value,
+                    role,
+                    batch_id: batchId,
                     is_active: document.getElementById("user-active").checked,
                 };
                 if (pwVal) {
@@ -865,7 +879,8 @@ async function initAdminDashboard() {
                     body: JSON.stringify({
                         username: usernameInput.value.trim(),
                         full_name: document.getElementById("user-fullname").value.trim(),
-                        role: document.getElementById("user-role").value,
+                        role,
+                        batch_id: batchId,
                         password: pwVal,
                         is_active: document.getElementById("user-active").checked,
                     }),
@@ -881,16 +896,13 @@ async function initAdminDashboard() {
 
     await Promise.all([
         loadAdminBookings(),
-        refreshPresetDropdowns(),
+        refreshBatchAndLabDropdowns(),
         loadLabs(),
         loadBatches(),
         loadUsers(),
     ]);
 }
 
-/* ============================================================
-   BOOTSTRAP
-   ============================================================ */
 document.addEventListener("DOMContentLoaded", () => {
     const page = document.body.dataset.page;
     if (page === "timetable") initTimetablePage();

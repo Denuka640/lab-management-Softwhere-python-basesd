@@ -9,7 +9,6 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col" data-page="user_dashboard">
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-    <!-- Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -17,8 +16,14 @@
                     L
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-slate-900">User Dashboard</h1>
-                    <p class="text-xs text-slate-500">Request Labs & Track Approvals</p>
+                    <h1 class="text-lg font-bold text-slate-900">Batch Rep Dashboard</h1>
+                    <p class="text-xs text-slate-500">
+                        {% if user.batch_code %}
+                            Assigned Batch: <strong class="text-indigo-700">{{ user.batch_code }} — {{ user.batch_name }}</strong>
+                        {% else %}
+                            No batch assigned
+                        {% endif %}
+                    </p>
                 </div>
             </div>
             <div class="flex items-center gap-3">
@@ -39,10 +44,9 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Request Form -->
         <section class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
             <h2 class="text-base font-bold text-slate-900 mb-1">Request a Lab Slot</h2>
-            <p class="text-xs text-slate-500 mb-4">Submit a booking request for administrator approval.</p>
+            <p class="text-xs text-slate-500 mb-4">Requests are locked to your assigned batch.</p>
 
             <form id="user-request-form" class="space-y-4">
                 <div>
@@ -52,9 +56,9 @@
                     </select>
                 </div>
                 <div>
-                    <label for="req-batch" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Batch</label>
-                    <select id="req-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="">Select Batch...</option>
+                    <label for="req-batch" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Assigned Batch</label>
+                    <select id="req-batch" disabled class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-slate-100 text-slate-700 cursor-not-allowed">
+                        <option value="">Loading assigned batch...</option>
                     </select>
                 </div>
                 <div>
@@ -76,13 +80,12 @@
                     <input type="text" id="req-purpose" required maxlength="255" placeholder="e.g., DBMS Practical Session"
                            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                <button type="submit" id="btn-submit-request" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
                     Submit Request
                 </button>
             </form>
         </section>
 
-        <!-- My Requests Table -->
         <section class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-6">
             <div class="flex items-center justify-between mb-4">
                 <div>
@@ -114,7 +117,6 @@
         </section>
     </main>
 
-    <!-- Change Password Modal (Mandatory or Voluntary) -->
     <div id="password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
             <h3 id="pw-modal-title" class="text-lg font-bold text-slate-900">Change Password</h3>

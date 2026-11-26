@@ -254,8 +254,14 @@
                     <div>
                         <label for="user-role" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Role</label>
                         <select id="user-role" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-                            <option value="user">Standard User</option>
+                            <option value="user">Standard User (Batch Rep)</option>
                             <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div id="user-batch-group">
+                        <label for="user-batch" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Assigned Batch</label>
+                        <select id="user-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                            <option value="">Select Batch...</option>
                         </select>
                     </div>
                     <div>
@@ -280,6 +286,7 @@
                             <th class="py-2.5 pr-3">Username</th>
                             <th class="py-2.5 pr-3">Full Name</th>
                             <th class="py-2.5 pr-3">Role</th>
+                            <th class="py-2.5 pr-3">Batch</th>
                             <th class="py-2.5 pr-3">Status</th>
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>

@@ -10,8 +10,6 @@ from database import db_transaction, get_db
 router = APIRouter(prefix="/api/masters", tags=["Masters"])
 
 
-# --- Schemas ---
-
 class LabCreate(BaseModel):
     lab_code: str = Field(..., min_length=1, max_length=32)
     lab_name: str = Field(..., min_length=2, max_length=120)
@@ -47,12 +45,14 @@ class UserCreate(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=120)
     password: str = Field(..., min_length=6, max_length=128)
     role: Literal["admin", "user"] = "user"
+    batch_id: Optional[int] = None
     is_active: bool = True
 
 
 class UserUpdate(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=120)
     role: Literal["admin", "user"]
+    batch_id: Optional[int] = None
     is_active: bool = True
     new_password: Optional[str] = Field(default=None, min_length=6, max_length=128)
     must_change_password: Optional[bool] = None
@@ -63,7 +63,33 @@ class AdminPasswordReset(BaseModel):
     must_change_password: bool = True
 
 
-# --- Lab Master ---
+_USER_SELECT = """
+    SELECT u.user_id, u.username, u.full_name, u.role, u.batch_id,
+           b.batch_code, b.batch_name,
+           u.must_change_password, u.is_active, u.created_at, u.updated_at
+    FROM users u
+    LEFT JOIN batches b ON u.batch_id = b.batch_id
+"""
+
+
+def _validate_user_batch(
+    cursor: pymysql.cursors.DictCursor,
+    role: str,
+    batch_id: Optional[int],
+) -> Optional[int]:
+    if role == "user" and not batch_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Standard users (batch representatives) must be assigned to a batch.",
+        )
+    if batch_id is None:
+        return None
+    cursor.execute("SELECT batch_id, is_active FROM batches WHERE batch_id = %s", (batch_id,))
+    batch = cursor.fetchone()
+    if not batch or not batch["is_active"]:
+        raise HTTPException(status_code=400, detail="Assigned batch does not exist or is inactive.")
+    return batch_id
+
 
 @router.get("/labs")
 def list_labs(
@@ -142,8 +168,6 @@ def delete_lab(
     return {"message": "Lab deleted successfully."}
 
 
-# --- Batch Master ---
-
 @router.get("/batches")
 def list_batches(
     admin: Dict[str, Any] = Depends(require_admin),
@@ -221,21 +245,13 @@ def delete_batch(
     return {"message": "Batch deleted successfully."}
 
 
-# --- User Master ---
-
 @router.get("/users")
 def list_users(
     admin: Dict[str, Any] = Depends(require_admin),
     conn: pymysql.connections.Connection = Depends(get_db),
 ) -> List[Dict[str, Any]]:
     with conn.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT user_id, username, full_name, role, must_change_password, is_active, created_at, updated_at
-            FROM users
-            ORDER BY role ASC, username ASC
-            """
-        )
+        cursor.execute(_USER_SELECT + " ORDER BY u.role ASC, u.username ASC")
         return cursor.fetchall()
 
 
@@ -250,21 +266,18 @@ def create_user(
         cursor.execute("SELECT user_id FROM users WHERE username = %s", (username,))
         if cursor.fetchone():
             raise HTTPException(status_code=409, detail=f"Username '{username}' already exists.")
+
+        assigned_batch_id = _validate_user_batch(cursor, payload.role, payload.batch_id)
+
         cursor.execute(
             """
-            INSERT INTO users (username, password_hash, full_name, role, must_change_password, is_active)
-            VALUES (%s, %s, %s, %s, 1, %s)
+            INSERT INTO users (username, password_hash, full_name, role, batch_id, must_change_password, is_active)
+            VALUES (%s, %s, %s, %s, %s, 1, %s)
             """,
-            (username, pw_hash, payload.full_name.strip(), payload.role, int(payload.is_active)),
+            (username, pw_hash, payload.full_name.strip(), payload.role, assigned_batch_id, int(payload.is_active)),
         )
         new_id = cursor.lastrowid
-        cursor.execute(
-            """
-            SELECT user_id, username, full_name, role, must_change_password, is_active, created_at, updated_at
-            FROM users WHERE user_id = %s
-            """,
-            (new_id,),
-        )
+        cursor.execute(_USER_SELECT + " WHERE u.user_id = %s", (new_id,))
         return cursor.fetchone()
 
 
@@ -284,34 +297,39 @@ def update_user(
         if not cursor.fetchone():
             raise HTTPException(status_code=404, detail="User not found.")
 
+        assigned_batch_id = _validate_user_batch(cursor, payload.role, payload.batch_id)
+
         if payload.new_password:
             pw_hash = hash_password(payload.new_password)
             must_change = 1 if payload.must_change_password is None else int(payload.must_change_password)
             cursor.execute(
                 """
                 UPDATE users
-                SET full_name = %s, role = %s, is_active = %s, password_hash = %s, must_change_password = %s
+                SET full_name = %s, role = %s, batch_id = %s, is_active = %s,
+                    password_hash = %s, must_change_password = %s
                 WHERE user_id = %s
                 """,
-                (payload.full_name.strip(), payload.role, int(payload.is_active), pw_hash, must_change, user_id),
+                (
+                    payload.full_name.strip(),
+                    payload.role,
+                    assigned_batch_id,
+                    int(payload.is_active),
+                    pw_hash,
+                    must_change,
+                    user_id,
+                ),
             )
         else:
             cursor.execute(
                 """
                 UPDATE users
-                SET full_name = %s, role = %s, is_active = %s
+                SET full_name = %s, role = %s, batch_id = %s, is_active = %s
                 WHERE user_id = %s
                 """,
-                (payload.full_name.strip(), payload.role, int(payload.is_active), user_id),
+                (payload.full_name.strip(), payload.role, assigned_batch_id, int(payload.is_active), user_id),
             )
 
-        cursor.execute(
-            """
-            SELECT user_id, username, full_name, role, must_change_password, is_active, created_at, updated_at
-            FROM users WHERE user_id = %s
-            """,
-            (user_id,),
-        )
+        cursor.execute(_USER_SELECT + " WHERE u.user_id = %s", (user_id,))
         return cursor.fetchone()
 
 

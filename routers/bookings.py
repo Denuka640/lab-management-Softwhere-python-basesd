@@ -66,7 +66,7 @@ def _check_overlap_locked(
     end_time_str: str,
     exclude_booking_id: Optional[int] = None,
 ) -> None:
-    """Lock the lab row and check for overlapping approved bookings using FOR UPDATE."""
+    # Lock the parent lab row first so concurrent bookings on an empty date still serialize cleanly
     cursor.execute("SELECT lab_id, lab_code, is_active FROM labs WHERE lab_id = %s FOR UPDATE", (lab_id,))
     lab = cursor.fetchone()
     if not lab:
@@ -133,7 +133,6 @@ def get_my_bookings(
     user: Dict[str, Any] = Depends(get_verified_user),
     conn: pymysql.connections.Connection = Depends(get_db),
 ) -> List[Dict[str, Any]]:
-    """Return all booking requests created by the authenticated user."""
     with conn.cursor() as cursor:
         cursor.execute(
             _BOOKING_SELECT + " WHERE b.requested_by = %s ORDER BY b.created_at DESC",
@@ -149,7 +148,19 @@ def create_booking_request(
     user: Dict[str, Any] = Depends(get_verified_user),
     conn: pymysql.connections.Connection = Depends(get_db),
 ) -> Dict[str, Any]:
-    """Submit a new lab booking request (status = 'pending')."""
+    # Batch representatives can only submit requests for their assigned batch
+    if user["role"] == "user":
+        if not user.get("batch_id"):
+            raise HTTPException(
+                status_code=400,
+                detail="No batch is assigned to your account. Contact an administrator.",
+            )
+        if payload.batch_id != user["batch_id"]:
+            raise HTTPException(
+                status_code=403,
+                detail="As a batch representative, you can only request labs for your assigned batch.",
+            )
+
     start_str, end_str = _validate_time_range(payload.start_time, payload.end_time)
     date_str = payload.booking_date.isoformat()
 
@@ -164,7 +175,6 @@ def create_booking_request(
         if not batch or not batch["is_active"]:
             raise HTTPException(status_code=400, detail="Selected batch is invalid or inactive.")
 
-        # Prevent submitting requests that already collide with an approved slot
         _check_overlap_locked(cursor, payload.lab_id, date_str, start_str, end_str)
 
         cursor.execute(
@@ -189,7 +199,6 @@ def cancel_own_pending_request(
     booking_id: int,
     user: Dict[str, Any] = Depends(get_verified_user),
 ) -> Dict[str, Any]:
-    """Allow a user to cancel their own pending booking request."""
     with db_transaction() as cursor:
         cursor.execute(
             "SELECT booking_id, requested_by, status FROM lab_bookings WHERE booking_id = %s FOR UPDATE",
@@ -219,7 +228,6 @@ def admin_list_bookings(
     admin: Dict[str, Any] = Depends(require_admin),
     conn: pymysql.connections.Connection = Depends(get_db),
 ) -> List[Dict[str, Any]]:
-    """List all bookings for administrators, optionally filtered by status."""
     query = _BOOKING_SELECT
     params: List[Any] = []
     if status_filter and status_filter in {"pending", "approved", "rejected", "cancelled"}:
@@ -239,7 +247,6 @@ def admin_approve_booking(
     payload: AdminDecisionRequest,
     admin: Dict[str, Any] = Depends(require_admin),
 ) -> Dict[str, Any]:
-    """Approve a pending booking request inside a FOR UPDATE transaction with strict overlap check."""
     with db_transaction() as cursor:
         cursor.execute(
             """
@@ -290,7 +297,6 @@ def admin_reject_booking(
     payload: AdminDecisionRequest,
     admin: Dict[str, Any] = Depends(require_admin),
 ) -> Dict[str, Any]:
-    """Reject a pending booking request with optional remarks."""
     with db_transaction() as cursor:
         cursor.execute(
             "SELECT booking_id, status FROM lab_bookings WHERE booking_id = %s FOR UPDATE",
@@ -322,7 +328,6 @@ def admin_create_preset(
     payload: BookingRequestCreate,
     admin: Dict[str, Any] = Depends(require_admin),
 ) -> Dict[str, Any]:
-    """Directly schedule an approved admin preset inside a FOR UPDATE transaction."""
     start_str, end_str = _validate_time_range(payload.start_time, payload.end_time)
     date_str = payload.booking_date.isoformat()
 
@@ -366,7 +371,6 @@ def admin_revoke_booking(
     payload: AdminDecisionRequest,
     admin: Dict[str, Any] = Depends(require_admin),
 ) -> Dict[str, Any]:
-    """Revoke/cancel any approved booking or admin preset."""
     with db_transaction() as cursor:
         cursor.execute(
             "SELECT booking_id, status FROM lab_bookings WHERE booking_id = %s FOR UPDATE",

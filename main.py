@@ -46,8 +46,6 @@ app.include_router(bookings.router)
 app.include_router(masters.router)
 
 
-# --- Exception Handlers ---
-
 @app.exception_handler(pymysql.MySQLError)
 async def mysql_exception_handler(request: Request, exc: pymysql.MySQLError):
     return JSONResponse(
@@ -55,8 +53,6 @@ async def mysql_exception_handler(request: Request, exc: pymysql.MySQLError):
         content={"detail": f"Database error: {str(exc)}"},
     )
 
-
-# --- Auth Schemas & API Routes ---
 
 class LoginRequest(BaseModel):
     username: str = Field(..., min_length=1, max_length=64)
@@ -78,9 +74,12 @@ def login(
     with conn.cursor() as cursor:
         cursor.execute(
             """
-            SELECT user_id, username, password_hash, full_name, role, must_change_password, is_active
-            FROM users
-            WHERE username = %s
+            SELECT u.user_id, u.username, u.password_hash, u.full_name, u.role, u.batch_id,
+                   u.must_change_password, u.is_active,
+                   b.batch_code, b.batch_name
+            FROM users u
+            LEFT JOIN batches b ON u.batch_id = b.batch_id
+            WHERE u.username = %s
             """,
             (username,),
         )
@@ -105,6 +104,9 @@ def login(
             "username": user["username"],
             "full_name": user["full_name"],
             "role": user["role"],
+            "batch_id": user["batch_id"],
+            "batch_code": user["batch_code"],
+            "batch_name": user["batch_name"],
             "must_change_password": bool(user["must_change_password"]),
         }
     }
@@ -123,6 +125,9 @@ def auth_me(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
         "username": user["username"],
         "full_name": user["full_name"],
         "role": user["role"],
+        "batch_id": user["batch_id"],
+        "batch_code": user["batch_code"],
+        "batch_name": user["batch_name"],
         "must_change_password": bool(user["must_change_password"]),
     }
 
@@ -141,6 +146,7 @@ def change_password(
         if not row:
             raise HTTPException(status_code=404, detail="User not found.")
 
+        # First-time users with must_change_password=1 don't need to re-enter their temp password
         if not row["must_change_password"]:
             if not payload.current_password or not verify_password(payload.current_password, row["password_hash"]):
                 raise HTTPException(status_code=400, detail="Current password is incorrect.")
@@ -157,8 +163,6 @@ def change_password(
 
     return {"message": "Password updated successfully.", "must_change_password": False}
 
-
-# --- HTML Page Routes ---
 
 @app.get("/", response_class=HTMLResponse)
 def landing_page(

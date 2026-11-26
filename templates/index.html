@@ -5,39 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Weekly Master Timetable | Lab & Batch Management</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        (function () {
+            const saved = localStorage.getItem('labsync_theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col" data-page="timetable">
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200" data-page="timetable">
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-auto"></div>
 
-    <!-- Navbar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
                     L
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-slate-900 leading-tight">LabSync Timetable</h1>
-                    <p class="text-xs text-slate-500">Weekly Master Schedule (Monday – Sunday)</p>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">LabSync Timetable</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Weekly Master Schedule (Mon – Sun)</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <button id="btn-theme-toggle" type="button" aria-label="Toggle dark mode"
+                        class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                </button>
                 {% if user %}
-                    <span class="hidden sm:inline-block text-sm text-slate-600">
-                        Signed in as <strong class="text-slate-900">{{ user.full_name }}</strong>
+                    <span class="hidden md:inline-block text-sm text-slate-600 dark:text-slate-300">
+                        Signed in as <strong class="text-slate-900 dark:text-white">{{ user.full_name }}</strong>
                     </span>
                     <a href="{{ '/admin' if user.role == 'admin' else '/dashboard' }}"
-                       class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
+                       class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition">
                         {{ 'Admin Console' if user.role == 'admin' else 'My Dashboard' }}
                     </a>
                     <button id="btn-logout"
-                            class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+                            class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
                         Logout
                     </button>
                 {% else %}
                     <a href="/login"
-                       class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">
+                       class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
                         Sign In
                     </a>
                 {% endif %}
@@ -45,70 +56,65 @@
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- Controls Card -->
-        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-6">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <!-- Week Navigation -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-3.5 sm:p-4 mb-5 sm:mb-6">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 sm:gap-4">
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="btn-prev-week"
-                            class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
-                        &larr; Previous Week
-                    </button>
-                    <button id="btn-curr-week"
-                            class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-semibold transition">
-                        Current Week
-                    </button>
-                    <button id="btn-next-week"
-                            class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
-                        Next Week &rarr;
-                    </button>
-                    <div class="flex items-center gap-2 ml-0 sm:ml-2">
-                        <label for="week-date-picker" class="text-xs font-medium text-slate-500 uppercase tracking-wider">Jump to Date:</label>
+                    <div class="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
+                        <button id="btn-prev-week"
+                                class="px-2.5 sm:px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 transition text-center">
+                            &larr; Prev
+                        </button>
+                        <button id="btn-curr-week"
+                                class="px-2.5 sm:px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm font-semibold transition text-center">
+                            Current Week
+                        </button>
+                        <button id="btn-next-week"
+                                class="px-2.5 sm:px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 transition text-center">
+                            Next &rarr;
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto sm:ml-1">
+                        <label for="week-date-picker" class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0">Jump to:</label>
                         <input type="date" id="week-date-picker"
-                               class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                               class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
-                <!-- Filters -->
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                     <select id="filter-lab"
-                            class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="">All Labs</option>
                     </select>
                     <select id="filter-batch"
-                            class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="">All Batches</option>
                     </select>
                     <button id="btn-clear-filters"
-                            class="px-3 py-2 rounded-lg text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+                            class="w-full sm:w-auto px-3 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 sm:border-transparent transition">
                         Reset
                     </button>
                 </div>
             </div>
 
-            <!-- Week Range & Legend -->
-            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div class="text-sm font-semibold text-slate-700" id="week-range-label">
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="text-sm font-semibold text-slate-700 dark:text-slate-200" id="week-range-label">
                     Loading week...
                 </div>
                 <div class="flex items-center gap-4 text-xs">
                     <span class="inline-flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                        <span class="text-slate-600 font-medium">Admin Preset</span>
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">Admin Preset</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                        <span class="text-slate-600 font-medium">Approved Request</span>
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">Approved Request</span>
                     </span>
                 </div>
             </div>
         </section>
 
-        <!-- 7-Day Weekly Grid -->
-        <section id="timetable-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
-            <!-- Populated by JS -->
+        <section id="timetable-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
         </section>
     </main>
 

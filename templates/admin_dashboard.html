@@ -5,86 +5,96 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Console | Lab & Batch Timetable</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        (function () {
+            const saved = localStorage.getItem('labsync_theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col" data-page="admin_dashboard">
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200" data-page="admin_dashboard">
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-auto"></div>
 
-    <!-- Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shrink-0">
                     L
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-slate-900">Admin Console</h1>
-                    <p class="text-xs text-slate-500">Approvals, Presets & Master Data</p>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Admin Console</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Approvals, Presets & Master Data</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <span class="hidden md:inline-block text-sm text-slate-600">
-                    Admin: <strong class="text-slate-900">{{ user.full_name }}</strong>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span class="hidden lg:inline-block text-sm text-slate-600 dark:text-slate-300">
+                    Admin: <strong class="text-slate-900 dark:text-white">{{ user.full_name }}</strong>
                 </span>
-                <a href="/" class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm font-medium text-slate-700 transition">
-                    Weekly Timetable
-                </a>
-                <button id="btn-open-pw-modal" class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm font-medium text-slate-700 transition">
-                    Change Password
+                <button id="btn-theme-toggle" type="button" aria-label="Toggle dark mode"
+                        class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
                 </button>
-                <button id="btn-logout" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition">
+                <a href="/" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 transition">
+                    Timetable
+                </a>
+                <button id="btn-open-pw-modal" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 transition">
+                    Password
+                </button>
+                <button id="btn-logout" class="px-3 py-2 rounded-lg bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-medium transition">
                     Logout
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Tabs -->
-    <div class="bg-white border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto">
-            <button class="admin-tab px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap" data-tab="tab-bookings">
+    <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto">
+            <button class="admin-tab px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 dark:border-indigo-400 text-indigo-600 dark:text-indigo-400 whitespace-nowrap" data-tab="tab-bookings">
                 Approval Queue & Bookings
-                <span id="pending-badge" class="hidden ml-1.5 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">0</span>
+                <span id="pending-badge" class="hidden ml-1.5 px-2 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">0</span>
             </button>
-            <button class="admin-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap" data-tab="tab-preset">
+            <button class="admin-tab px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap" data-tab="tab-preset">
                 Direct Preset Scheduler
             </button>
-            <button class="admin-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap" data-tab="tab-labs">
+            <button class="admin-tab px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap" data-tab="tab-labs">
                 Lab Master
             </button>
-            <button class="admin-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap" data-tab="tab-batches">
+            <button class="admin-tab px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap" data-tab="tab-batches">
                 Batch Master
             </button>
-            <button class="admin-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap" data-tab="tab-users">
+            <button class="admin-tab px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap" data-tab="tab-users">
                 User Master
             </button>
         </div>
     </div>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- TAB 1: Bookings & Approvals -->
-        <section id="tab-bookings" class="admin-panel bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <section id="tab-bookings" class="admin-panel bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Booking Requests & Active Schedule</h2>
-                    <p class="text-xs text-slate-500">Approve/reject pending requests or revoke approved bookings.</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Booking Requests & Active Schedule</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Approve/reject pending requests or revoke approved bookings.</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <select id="admin-booking-filter" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white">
+                    <select id="admin-booking-filter" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                         <option value="">All Statuses</option>
                         <option value="pending" selected>Pending Only</option>
                         <option value="approved">Approved Only</option>
                         <option value="rejected">Rejected Only</option>
                         <option value="cancelled">Cancelled Only</option>
                     </select>
-                    <button id="btn-refresh-admin-bookings" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-sm font-medium">
+                    <button id="btn-refresh-admin-bookings" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200">
                         Refresh
                     </button>
                 </div>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+            <div class="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+                <table class="w-full min-w-[760px] text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                             <th class="py-3 pr-3">Date & Time</th>
                             <th class="py-3 pr-3">Lab</th>
                             <th class="py-3 pr-3">Batch</th>
@@ -95,90 +105,88 @@
                             <th class="py-3 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="admin-bookings-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    <tbody id="admin-bookings-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- TAB 2: Direct Preset Scheduler -->
-        <section id="tab-preset" class="admin-panel hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-2xl">
-            <h2 class="text-base font-bold text-slate-900 mb-1">Direct Preset Scheduler</h2>
-            <p class="text-xs text-slate-500 mb-5">Immediately lock a Lab & Batch slot onto the weekly timetable without a user request.</p>
+        <section id="tab-preset" class="admin-panel hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 max-w-2xl">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-1">Direct Preset Scheduler</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Immediately lock a Lab & Batch slot onto the weekly timetable without a user request.</p>
             <form id="admin-preset-form" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="preset-lab" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lab</label>
-                        <select id="preset-lab" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                        <label for="preset-lab" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Lab</label>
+                        <select id="preset-lab" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"></select>
                     </div>
                     <div>
-                        <label for="preset-batch" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Batch</label>
-                        <select id="preset-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+                        <label for="preset-batch" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Batch</label>
+                        <select id="preset-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="preset-date" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Date</label>
-                        <input type="date" id="preset-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="preset-date" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Date</label>
+                        <input type="date" id="preset-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="preset-start" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Start Time</label>
-                        <input type="time" id="preset-start" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="preset-start" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Start Time</label>
+                        <input type="time" id="preset-start" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="preset-end" class="block text-xs font-semibold text-slate-600 uppercase mb-1">End Time</label>
-                        <input type="time" id="preset-end" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="preset-end" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">End Time</label>
+                        <input type="time" id="preset-end" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                 </div>
                 <div>
-                    <label for="preset-purpose" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Purpose / Subject</label>
+                    <label for="preset-purpose" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Purpose / Subject</label>
                     <input type="text" id="preset-purpose" required maxlength="255" placeholder="e.g., Regular Data Structures Lab"
-                           class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                           class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                 </div>
-                <button type="submit" class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
                     Schedule Preset Slot
                 </button>
             </form>
         </section>
 
-        <!-- TAB 3: Lab Master -->
-        <section id="tab-labs" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
-                <h2 id="lab-form-title" class="text-base font-bold text-slate-900 mb-4">Add New Lab</h2>
+        <section id="tab-labs" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 h-fit">
+                <h2 id="lab-form-title" class="text-base font-bold text-slate-900 dark:text-white mb-4">Add New Lab</h2>
                 <form id="lab-form" class="space-y-3">
                     <input type="hidden" id="lab-id">
                     <div>
-                        <label for="lab-code" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lab Code</label>
-                        <input type="text" id="lab-code" required maxlength="32" placeholder="e.g., CS-LAB-1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="lab-code" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Lab Code</label>
+                        <input type="text" id="lab-code" required maxlength="32" placeholder="e.g., CS-LAB-1" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="lab-name" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lab Name</label>
-                        <input type="text" id="lab-name" required maxlength="120" placeholder="e.g., Systems & Networks Lab" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="lab-name" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Lab Name</label>
+                        <input type="text" id="lab-name" required maxlength="120" placeholder="e.g., Systems & Networks Lab" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="lab-capacity" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Capacity</label>
-                            <input type="number" id="lab-capacity" required min="1" max="500" value="30" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                            <label for="lab-capacity" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Capacity</label>
+                            <input type="number" id="lab-capacity" required min="1" max="500" value="30" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                         </div>
                         <div>
-                            <label for="lab-location" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Location</label>
-                            <input type="text" id="lab-location" maxlength="120" placeholder="Block A, 2F" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                            <label for="lab-location" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Location</label>
+                            <input type="text" id="lab-location" maxlength="120" placeholder="Block A, 2F" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                         </div>
                     </div>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
-                        <input type="checkbox" id="lab-active" checked class="rounded border-slate-300 text-indigo-600">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 pt-1">
+                        <input type="checkbox" id="lab-active" checked class="rounded border-slate-300 dark:border-slate-700 text-indigo-600">
                         Active
                     </label>
                     <div class="flex gap-2 pt-2">
                         <button type="submit" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save Lab</button>
-                        <button type="button" id="btn-lab-reset" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Clear</button>
+                        <button type="button" id="btn-lab-reset" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Clear</button>
                     </div>
                 </form>
             </div>
-            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
-                <h2 class="text-base font-bold text-slate-900 mb-4">Registered Labs</h2>
-                <table class="w-full text-left border-collapse">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 overflow-x-auto">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Registered Labs</h2>
+                <table class="w-full min-w-[540px] text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                             <th class="py-2.5 pr-3">Code</th>
                             <th class="py-2.5 pr-3">Name</th>
                             <th class="py-2.5 pr-3">Capacity</th>
@@ -187,44 +195,43 @@
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="labs-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    <tbody id="labs-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- TAB 4: Batch Master -->
-        <section id="tab-batches" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
-                <h2 id="batch-form-title" class="text-base font-bold text-slate-900 mb-4">Add New Batch</h2>
+        <section id="tab-batches" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 h-fit">
+                <h2 id="batch-form-title" class="text-base font-bold text-slate-900 dark:text-white mb-4">Add New Batch</h2>
                 <form id="batch-form" class="space-y-3">
                     <input type="hidden" id="batch-id">
                     <div>
-                        <label for="batch-code" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Batch Code</label>
-                        <input type="text" id="batch-code" required maxlength="32" placeholder="e.g., CSE-2026-A" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="batch-code" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Batch Code</label>
+                        <input type="text" id="batch-code" required maxlength="32" placeholder="e.g., CSE-2026-A" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="batch-name" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Batch Name</label>
-                        <input type="text" id="batch-name" required maxlength="120" placeholder="e.g., B.Tech CSE Section A" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="batch-name" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Batch Name</label>
+                        <input type="text" id="batch-name" required maxlength="120" placeholder="e.g., B.Tech CSE Section A" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="batch-dept" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Department</label>
-                        <input type="text" id="batch-dept" maxlength="120" placeholder="e.g., Computer Science" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="batch-dept" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Department</label>
+                        <input type="text" id="batch-dept" maxlength="120" placeholder="e.g., Computer Science" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
-                        <input type="checkbox" id="batch-active" checked class="rounded border-slate-300 text-indigo-600">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 pt-1">
+                        <input type="checkbox" id="batch-active" checked class="rounded border-slate-300 dark:border-slate-700 text-indigo-600">
                         Active
                     </label>
                     <div class="flex gap-2 pt-2">
                         <button type="submit" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save Batch</button>
-                        <button type="button" id="btn-batch-reset" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Clear</button>
+                        <button type="button" id="btn-batch-reset" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Clear</button>
                     </div>
                 </form>
             </div>
-            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
-                <h2 class="text-base font-bold text-slate-900 mb-4">Registered Batches</h2>
-                <table class="w-full text-left border-collapse">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 overflow-x-auto">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Registered Batches</h2>
+                <table class="w-full min-w-[500px] text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                             <th class="py-2.5 pr-3">Code</th>
                             <th class="py-2.5 pr-3">Name</th>
                             <th class="py-2.5 pr-3">Department</th>
@@ -232,57 +239,56 @@
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="batches-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    <tbody id="batches-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- TAB 5: User Master -->
-        <section id="tab-users" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-6 h-fit">
-                <h2 id="user-form-title" class="text-base font-bold text-slate-900 mb-4">Add New User</h2>
+        <section id="tab-users" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 h-fit">
+                <h2 id="user-form-title" class="text-base font-bold text-slate-900 dark:text-white mb-4">Add New User</h2>
                 <form id="user-form" class="space-y-3">
                     <input type="hidden" id="user-id">
                     <div>
-                        <label for="user-username" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
-                        <input type="text" id="user-username" required minlength="3" maxlength="64" placeholder="e.g., jdoe" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="user-username" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Username</label>
+                        <input type="text" id="user-username" required minlength="3" maxlength="64" placeholder="e.g., jdoe" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="user-fullname" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Full Name</label>
-                        <input type="text" id="user-fullname" required minlength="2" maxlength="120" placeholder="e.g., Jane Doe" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="user-fullname" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Full Name</label>
+                        <input type="text" id="user-fullname" required minlength="2" maxlength="120" placeholder="e.g., Jane Doe" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
                     <div>
-                        <label for="user-role" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Role</label>
-                        <select id="user-role" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                        <label for="user-role" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Role</label>
+                        <select id="user-role" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                             <option value="user">Standard User (Batch Rep)</option>
                             <option value="admin">Administrator</option>
                         </select>
                     </div>
                     <div id="user-batch-group">
-                        <label for="user-batch" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Assigned Batch</label>
-                        <select id="user-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                        <label for="user-batch" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Assigned Batch</label>
+                        <select id="user-batch" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                             <option value="">Select Batch...</option>
                         </select>
                     </div>
                     <div>
-                        <label for="user-password" id="user-password-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Initial Password (min 6 chars)</label>
-                        <input type="password" id="user-password" minlength="6" maxlength="128" placeholder="Required for new user" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <label for="user-password" id="user-password-label" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Initial Password (min 6 chars)</label>
+                        <input type="password" id="user-password" minlength="6" maxlength="128" placeholder="Required for new user" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm">
                     </div>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
-                        <input type="checkbox" id="user-active" checked class="rounded border-slate-300 text-indigo-600">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 pt-1">
+                        <input type="checkbox" id="user-active" checked class="rounded border-slate-300 dark:border-slate-700 text-indigo-600">
                         Active
                     </label>
                     <div class="flex gap-2 pt-2">
                         <button type="submit" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save User</button>
-                        <button type="button" id="btn-user-reset" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Clear</button>
+                        <button type="button" id="btn-user-reset" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Clear</button>
                     </div>
                 </form>
             </div>
-            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
-                <h2 class="text-base font-bold text-slate-900 mb-4">System Users</h2>
-                <table class="w-full text-left border-collapse">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 overflow-x-auto">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">System Users</h2>
+                <table class="w-full min-w-[560px] text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                             <th class="py-2.5 pr-3">Username</th>
                             <th class="py-2.5 pr-3">Full Name</th>
                             <th class="py-2.5 pr-3">Role</th>
@@ -291,52 +297,50 @@
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    <tbody id="users-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
                 </table>
             </div>
         </section>
     </main>
 
-    <!-- Remarks Modal (Approve / Reject / Revoke) -->
-    <div id="remarks-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
-            <h3 id="remarks-modal-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
-            <p id="remarks-modal-desc" class="text-xs text-slate-500 mt-1 mb-4"></p>
+    <div id="remarks-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-md max-h-[90vh] overflow-y-auto p-6">
+            <h3 id="remarks-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+            <p id="remarks-modal-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4"></p>
             <form id="remarks-form" class="space-y-4">
                 <div>
-                    <label for="remarks-input" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Admin Remarks (Optional)</label>
+                    <label for="remarks-input" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Admin Remarks (Optional)</label>
                     <input type="text" id="remarks-input" maxlength="255" placeholder="Enter remarks..."
-                           class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                           class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div class="flex justify-end gap-2">
-                    <button type="button" id="btn-close-remarks" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="button" id="btn-close-remarks" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
                     <button type="submit" id="btn-confirm-remarks" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Confirm</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Change Password Modal -->
     <div id="password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
-            <h3 id="pw-modal-title" class="text-lg font-bold text-slate-900">Change Password</h3>
-            <p id="pw-modal-subtitle" class="text-xs text-slate-500 mt-1 mb-4">Update your account password.</p>
-            <div id="pw-modal-error" class="hidden mb-3 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-md max-h-[90vh] overflow-y-auto p-6">
+            <h3 id="pw-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Change Password</h3>
+            <p id="pw-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Update your account password.</p>
+            <div id="pw-modal-error" class="hidden mb-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300"></div>
             <form id="change-password-form" class="space-y-3">
                 <div id="current-pw-group">
-                    <label for="current-password" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Current Password</label>
-                    <input type="password" id="current-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label for="current-password" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Current Password</label>
+                    <input type="password" id="current-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
-                    <label for="new-password" class="block text-xs font-semibold text-slate-600 uppercase mb-1">New Password (min 6 chars)</label>
-                    <input type="password" id="new-password" required minlength="6" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label for="new-password" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">New Password (min 6 chars)</label>
+                    <input type="password" id="new-password" required minlength="6" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
-                    <label for="confirm-password" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Confirm New Password</label>
-                    <input type="password" id="confirm-password" required minlength="6" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label for="confirm-password" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Confirm New Password</label>
+                    <input type="password" id="confirm-password" required minlength="6" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" id="btn-close-pw-modal" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="button" id="btn-close-pw-modal" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Update Password</button>
                 </div>
             </form>

@@ -8,13 +8,34 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
+function initThemeToggle() {
+    const btn = document.getElementById("btn-theme-toggle");
+    if (!btn) return;
+
+    const sunSvg = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`;
+    const moonSvg = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
+
+    const syncIcon = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        btn.innerHTML = isDark ? sunSvg : moonSvg;
+        btn.title = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+    };
+
+    syncIcon();
+    btn.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("labsync_theme", isDark ? "dark" : "light");
+        syncIcon();
+    });
+}
+
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     if (!container) return;
     const colors = {
         success: "bg-emerald-600 text-white border-emerald-700",
         error: "bg-red-600 text-white border-red-700",
-        info: "bg-slate-800 text-white border-slate-900",
+        info: "bg-slate-800 dark:bg-slate-700 text-white border-slate-900 dark:border-slate-600",
         warning: "bg-amber-500 text-white border-amber-600",
     };
     const toast = document.createElement("div");
@@ -58,12 +79,12 @@ function setupLogoutButton() {
 
 function statusBadge(status) {
     const map = {
-        pending: "bg-amber-100 text-amber-800 border-amber-200",
-        approved: "bg-emerald-100 text-emerald-800 border-emerald-200",
-        rejected: "bg-red-100 text-red-800 border-red-200",
-        cancelled: "bg-slate-100 text-slate-600 border-slate-200",
+        pending: "bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800",
+        approved: "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800",
+        rejected: "bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800",
+        cancelled: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
     };
-    const cls = map[status] || "bg-slate-100 text-slate-700";
+    const cls = map[status] || "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300";
     return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border capitalize ${cls}">${escapeHtml(status)}</span>`;
 }
 
@@ -215,14 +236,20 @@ async function initTimetablePage() {
             const items = bookingsByDay[day.date] || [];
             const col = document.createElement("div");
             col.className = `rounded-xl border ${
-                day.is_today ? "border-indigo-400 bg-indigo-50/40" : "border-slate-200 bg-white"
-            } shadow-sm flex flex-col min-h-[260px]`;
+                day.is_today
+                    ? "border-indigo-400 dark:border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20"
+                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+            } shadow-sm flex flex-col min-h-[160px] xl:min-h-[260px]`;
 
             const headerHtml = `
-                <div class="px-3 py-2.5 border-b ${day.is_today ? "border-indigo-200 bg-indigo-50" : "border-slate-100 bg-slate-50/80"} rounded-t-xl flex items-center justify-between">
+                <div class="px-3 py-2.5 border-b ${
+                    day.is_today
+                        ? "border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50"
+                        : "border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60"
+                } rounded-t-xl flex items-center justify-between">
                     <div>
-                        <div class="text-xs font-bold uppercase tracking-wider ${day.is_today ? "text-indigo-700" : "text-slate-700"}">${escapeHtml(day.day_name)}</div>
-                        <div class="text-xs text-slate-500">${escapeHtml(day.short_date)}</div>
+                        <div class="text-xs font-bold uppercase tracking-wider ${day.is_today ? "text-indigo-700 dark:text-indigo-300" : "text-slate-700 dark:text-slate-200"}">${escapeHtml(day.day_name)}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(day.short_date)}</div>
                     </div>
                     ${day.is_today ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">TODAY</span>' : ""}
                 </div>
@@ -230,26 +257,26 @@ async function initTimetablePage() {
 
             let bodyHtml = "";
             if (items.length === 0) {
-                bodyHtml = `<div class="flex-1 flex items-center justify-center p-4 text-xs text-slate-400 italic">No bookings</div>`;
+                bodyHtml = `<div class="flex-1 flex items-center justify-center p-4 text-xs text-slate-400 dark:text-slate-500 italic">No bookings</div>`;
             } else {
                 bodyHtml = `<div class="p-2.5 space-y-2.5 flex-1">`;
                 items.forEach((b) => {
                     const isPreset = b.booking_type === "preset";
-                    const cardBorder = isPreset ? "border-l-indigo-600 bg-indigo-50/40" : "border-l-emerald-600 bg-emerald-50/40";
+                    const cardBorder = isPreset ? "border-l-indigo-600 dark:border-l-indigo-500" : "border-l-emerald-600 dark:border-l-emerald-500";
                     const badgeCls = isPreset
-                        ? "bg-indigo-100 text-indigo-800"
-                        : "bg-emerald-100 text-emerald-800";
+                        ? "bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200"
+                        : "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200";
                     const badgeLabel = isPreset ? "Admin Preset" : "Approved Request";
 
                     bodyHtml += `
-                        <div class="p-2.5 rounded-lg border border-slate-200 border-l-4 ${cardBorder} bg-white shadow-xs">
+                        <div class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 border-l-4 ${cardBorder} bg-white dark:bg-slate-800/90 shadow-xs">
                             <div class="flex items-center justify-between gap-1 mb-1">
-                                <span class="text-xs font-bold text-slate-900">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</span>
+                                <span class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeCls}">${badgeLabel}</span>
                             </div>
-                            <div class="text-xs font-semibold text-slate-800">${escapeHtml(b.lab_code)} · ${escapeHtml(b.lab_name)}</div>
-                            <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(b.batch_code)} · ${escapeHtml(b.batch_name)}</div>
-                            <div class="text-xs text-slate-500 mt-1 line-clamp-2" title="${escapeHtml(b.purpose)}">${escapeHtml(b.purpose)}</div>
+                            <div class="text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(b.lab_code)} · ${escapeHtml(b.lab_name)}</div>
+                            <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${escapeHtml(b.batch_code)} · ${escapeHtml(b.batch_name)}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2" title="${escapeHtml(b.purpose)}">${escapeHtml(b.purpose)}</div>
                         </div>
                     `;
                 });
@@ -338,26 +365,26 @@ async function initUserDashboard() {
         try {
             const rows = await apiFetch("/api/bookings/my");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No booking requests yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 dark:text-slate-500">No booking requests yet.</td></tr>`;
                 return;
             }
             tbody.innerHTML = rows
                 .map((b) => {
                     const cancelBtn =
                         b.status === "pending"
-                            ? `<button data-cancel-id="${b.booking_id}" class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Cancel</button>`
-                            : `<span class="text-xs text-slate-400">—</span>`;
+                            ? `<button data-cancel-id="${b.booking_id}" class="px-2.5 py-1 rounded-md bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 text-red-700 dark:text-red-300 text-xs font-semibold">Cancel</button>`
+                            : `<span class="text-xs text-slate-400 dark:text-slate-500">—</span>`;
                     return `
-                        <tr class="hover:bg-slate-50">
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                             <td class="py-3 pr-3 whitespace-nowrap">
-                                <div class="font-medium text-slate-900">${escapeHtml(b.booking_date)}</div>
-                                <div class="text-xs text-slate-500">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</div>
+                                <div class="font-medium text-slate-900 dark:text-white">${escapeHtml(b.booking_date)}</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</div>
                             </td>
-                            <td class="py-3 pr-3">${escapeHtml(b.lab_code)}<div class="text-xs text-slate-500">${escapeHtml(b.lab_name)}</div></td>
-                            <td class="py-3 pr-3">${escapeHtml(b.batch_code)}<div class="text-xs text-slate-500">${escapeHtml(b.batch_name)}</div></td>
+                            <td class="py-3 pr-3">${escapeHtml(b.lab_code)}<div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(b.lab_name)}</div></td>
+                            <td class="py-3 pr-3">${escapeHtml(b.batch_code)}<div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(b.batch_name)}</div></td>
                             <td class="py-3 pr-3 max-w-xs">${escapeHtml(b.purpose)}</td>
                             <td class="py-3 pr-3">${statusBadge(b.status)}</td>
-                            <td class="py-3 pr-3 text-xs text-slate-500">${escapeHtml(b.admin_remarks || "—")}</td>
+                            <td class="py-3 pr-3 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(b.admin_remarks || "—")}</td>
                             <td class="py-3 text-right">${cancelBtn}</td>
                         </tr>
                     `;
@@ -423,11 +450,11 @@ async function initAdminDashboard() {
     tabs.forEach((tab) => {
         tab.addEventListener("click", () => {
             tabs.forEach((t) => {
-                t.classList.remove("border-indigo-600", "text-indigo-600", "font-semibold");
-                t.classList.add("border-transparent", "text-slate-600", "font-medium");
+                t.classList.remove("border-indigo-600", "dark:border-indigo-400", "text-indigo-600", "dark:text-indigo-400", "font-semibold");
+                t.classList.add("border-transparent", "text-slate-600", "dark:text-slate-400", "font-medium");
             });
-            tab.classList.add("border-indigo-600", "text-indigo-600", "font-semibold");
-            tab.classList.remove("border-transparent", "text-slate-600", "font-medium");
+            tab.classList.add("border-indigo-600", "dark:border-indigo-400", "text-indigo-600", "dark:text-indigo-400", "font-semibold");
+            tab.classList.remove("border-transparent", "text-slate-600", "dark:text-slate-400", "font-medium");
             const target = tab.getAttribute("data-tab");
             panels.forEach((p) => p.classList.toggle("hidden", p.id !== target));
         });
@@ -489,13 +516,13 @@ async function initAdminDashboard() {
             const rows = filterVal ? allRows.filter((r) => r.status === filterVal) : allRows;
 
             if (rows.length === 0) {
-                bookingsTbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No bookings match this filter.</td></tr>`;
+                bookingsTbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 dark:text-slate-500">No bookings match this filter.</td></tr>`;
                 return;
             }
 
             bookingsTbody.innerHTML = rows
                 .map((b) => {
-                    let actions = `<span class="text-xs text-slate-400">—</span>`;
+                    let actions = `<span class="text-xs text-slate-400 dark:text-slate-500">—</span>`;
                     if (b.status === "pending") {
                         actions = `
                             <div class="flex justify-end gap-1.5">
@@ -505,18 +532,18 @@ async function initAdminDashboard() {
                         `;
                     } else if (b.status === "approved") {
                         actions = `
-                            <button data-revoke="${b.booking_id}" class="px-2.5 py-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Revoke</button>
+                            <button data-revoke="${b.booking_id}" class="px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-xs font-semibold">Revoke</button>
                         `;
                     }
                     const typeBadge =
                         b.booking_type === "preset"
-                            ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 text-indigo-800">Preset</span>`
-                            : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">Request</span>`;
+                            ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200">Preset</span>`
+                            : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Request</span>`;
                     return `
-                        <tr class="hover:bg-slate-50">
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                             <td class="py-3 pr-3 whitespace-nowrap">
-                                <div class="font-medium text-slate-900">${escapeHtml(b.booking_date)}</div>
-                                <div class="text-xs text-slate-500">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</div>
+                                <div class="font-medium text-slate-900 dark:text-white">${escapeHtml(b.booking_date)}</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}</div>
                             </td>
                             <td class="py-3 pr-3">${escapeHtml(b.lab_code)}</td>
                             <td class="py-3 pr-3">${escapeHtml(b.batch_code)}</td>
@@ -524,7 +551,7 @@ async function initAdminDashboard() {
                             <td class="py-3 pr-3">${typeBadge}</td>
                             <td class="py-3 pr-3 max-w-xs">
                                 <div>${escapeHtml(b.purpose)}</div>
-                                ${b.admin_remarks ? `<div class="text-xs text-slate-400 mt-0.5">Note: ${escapeHtml(b.admin_remarks)}</div>` : ""}
+                                ${b.admin_remarks ? `<div class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Note: ${escapeHtml(b.admin_remarks)}</div>` : ""}
                             </td>
                             <td class="py-3 pr-3">${statusBadge(b.status)}</td>
                             <td class="py-3 text-right">${actions}</td>
@@ -615,15 +642,15 @@ async function initAdminDashboard() {
         labsTbody.innerHTML = labs
             .map(
                 (l) => `
-            <tr class="hover:bg-slate-50">
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-2.5 pr-3 font-semibold">${escapeHtml(l.lab_code)}</td>
                 <td class="py-2.5 pr-3">${escapeHtml(l.lab_name)}</td>
                 <td class="py-2.5 pr-3">${l.capacity}</td>
-                <td class="py-2.5 pr-3 text-slate-500">${escapeHtml(l.location || "—")}</td>
-                <td class="py-2.5 pr-3">${l.is_active ? '<span class="text-emerald-700 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 text-xs">Inactive</span>'}</td>
+                <td class="py-2.5 pr-3 text-slate-500 dark:text-slate-400">${escapeHtml(l.location || "—")}</td>
+                <td class="py-2.5 pr-3">${l.is_active ? '<span class="text-emerald-700 dark:text-emerald-400 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 dark:text-slate-500 text-xs">Inactive</span>'}</td>
                 <td class="py-2.5 text-right space-x-2">
-                    <button data-edit-lab='${escapeHtml(JSON.stringify(l))}' class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
-                    <button data-del-lab="${l.lab_id}" class="text-red-600 hover:underline text-xs font-semibold">Delete</button>
+                    <button data-edit-lab='${escapeHtml(JSON.stringify(l))}' class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-semibold">Edit</button>
+                    <button data-del-lab="${l.lab_id}" class="text-red-600 dark:text-red-400 hover:underline text-xs font-semibold">Delete</button>
                 </td>
             </tr>`
             )
@@ -696,14 +723,14 @@ async function initAdminDashboard() {
         batchesTbody.innerHTML = batches
             .map(
                 (b) => `
-            <tr class="hover:bg-slate-50">
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-2.5 pr-3 font-semibold">${escapeHtml(b.batch_code)}</td>
                 <td class="py-2.5 pr-3">${escapeHtml(b.batch_name)}</td>
-                <td class="py-2.5 pr-3 text-slate-500">${escapeHtml(b.department || "—")}</td>
-                <td class="py-2.5 pr-3">${b.is_active ? '<span class="text-emerald-700 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 text-xs">Inactive</span>'}</td>
+                <td class="py-2.5 pr-3 text-slate-500 dark:text-slate-400">${escapeHtml(b.department || "—")}</td>
+                <td class="py-2.5 pr-3">${b.is_active ? '<span class="text-emerald-700 dark:text-emerald-400 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 dark:text-slate-500 text-xs">Inactive</span>'}</td>
                 <td class="py-2.5 text-right space-x-2">
-                    <button data-edit-batch='${escapeHtml(JSON.stringify(b))}' class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
-                    <button data-del-batch="${b.batch_id}" class="text-red-600 hover:underline text-xs font-semibold">Delete</button>
+                    <button data-edit-batch='${escapeHtml(JSON.stringify(b))}' class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-semibold">Edit</button>
+                    <button data-del-batch="${b.batch_id}" class="text-red-600 dark:text-red-400 hover:underline text-xs font-semibold">Delete</button>
                 </td>
             </tr>`
             )
@@ -798,20 +825,20 @@ async function initAdminDashboard() {
         usersTbody.innerHTML = users
             .map((u) => {
                 const isSelf = me && u.user_id === me.user_id;
-                const batchLabel = u.batch_code ? escapeHtml(u.batch_code) : '<span class="text-slate-400">—</span>';
+                const batchLabel = u.batch_code ? escapeHtml(u.batch_code) : '<span class="text-slate-400 dark:text-slate-500">—</span>';
                 return `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 pr-3 font-semibold">${escapeHtml(u.username)} ${isSelf ? '<span class="text-[10px] text-indigo-600">(You)</span>' : ""}</td>
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="py-2.5 pr-3 font-semibold">${escapeHtml(u.username)} ${isSelf ? '<span class="text-[10px] text-indigo-600 dark:text-indigo-400">(You)</span>' : ""}</td>
                     <td class="py-2.5 pr-3">${escapeHtml(u.full_name)}</td>
                     <td class="py-2.5 pr-3 capitalize">${escapeHtml(u.role)}</td>
                     <td class="py-2.5 pr-3">${batchLabel}</td>
                     <td class="py-2.5 pr-3">
-                        ${u.is_active ? '<span class="text-emerald-700 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 text-xs">Inactive</span>'}
-                        ${u.must_change_password ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PW Reset</span>' : ""}
+                        ${u.is_active ? '<span class="text-emerald-700 dark:text-emerald-400 font-semibold text-xs">Active</span>' : '<span class="text-slate-400 dark:text-slate-500 text-xs">Inactive</span>'}
+                        ${u.must_change_password ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">PW Reset</span>' : ""}
                     </td>
                     <td class="py-2.5 text-right space-x-2">
-                        <button data-edit-user='${escapeHtml(JSON.stringify(u))}' class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
-                        ${isSelf ? "" : `<button data-del-user="${u.user_id}" class="text-red-600 hover:underline text-xs font-semibold">Delete</button>`}
+                        <button data-edit-user='${escapeHtml(JSON.stringify(u))}' class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-semibold">Edit</button>
+                        ${isSelf ? "" : `<button data-del-user="${u.user_id}" class="text-red-600 dark:text-red-400 hover:underline text-xs font-semibold">Delete</button>`}
                     </td>
                 </tr>`;
             })
@@ -904,6 +931,7 @@ async function initAdminDashboard() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    initThemeToggle();
     const page = document.body.dataset.page;
     if (page === "timetable") initTimetablePage();
     else if (page === "login") initLoginPage();

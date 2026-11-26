@@ -156,7 +156,28 @@ def initialize_database() -> None:
     ok("Database 'lab_timetable_db', tables, and seed admin user are ready.")
 
 
+def find_available_port(preferred: int = 8000) -> int:
+    """Return the first TCP port on 127.0.0.1 that can be bound cleanly."""
+    candidates = [preferred, *range(8001, 8020), 8080, 8081, 8090, 5000, 9000]
+    seen: set[int] = set()
+    for port in candidates:
+        if port in seen:
+            continue
+        seen.add(port)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    return preferred
+
+
 def main() -> None:
+    if "--find-port" in sys.argv:
+        print(find_available_port(8000))
+        return
+
     print("============================================================")
     print("  LabSync - Automated Host Environment Setup")
     print("============================================================")

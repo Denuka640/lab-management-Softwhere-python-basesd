@@ -19,8 +19,25 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
+for /f "delims=" %%P in ('".venv\Scripts\python.exe" setup_env.py --find-port') do set "APP_PORT=%%P"
+if "%APP_PORT%"=="" set "APP_PORT=8000"
+
+if not "%APP_PORT%"=="8000" (
+    echo.
+    echo [WARN] Port 8000 is already in use by another program on this PC.
+    echo [INFO] Automatically switching to free port %APP_PORT%.
+)
+
 echo.
-echo [START] Launching FastAPI server at http://127.0.0.1:8000 ...
-".venv\Scripts\python.exe" -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+echo ============================================================
+echo   Application URL : http://127.0.0.1:%APP_PORT%
+echo   Login URL       : http://127.0.0.1:%APP_PORT%/login
+echo   Default Admin   : admin / Admin@123
+echo   (Keep this window open while using the software)
+echo ============================================================
+echo.
+
+start "" "http://127.0.0.1:%APP_PORT%"
+".venv\Scripts\python.exe" -m uvicorn main:app --host 127.0.0.1 --port %APP_PORT% --reload
 
 pause
